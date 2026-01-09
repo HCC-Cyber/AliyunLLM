@@ -1,0 +1,13 @@
+[project]
+name = "aliyunllm"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "dashscope>=1.25.5",
+    "openai>=2.14.0",
+    "pillow>=11.3.0",
+    "pyautogui>=0.9.54",
+    "qwen-agent[gui,mcp]>=0.0.31",
+]
