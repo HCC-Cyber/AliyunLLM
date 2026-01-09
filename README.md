@@ -1,5 +1,5 @@
 # .venv\Scripts\activate
-# $env:DASHSCOPE_API_KEY="sk-26b7325aa7aa4e548b01698ca680a678"
+# $env:DASHSCOPE_API_KEY="sk-xxx"
 # echo $env:DASHSCOPE_API_KEY
 
 # 阿里云文档: https://help.aliyun.com/zh/model-studio/text-generation?spm=a2c4g.11186623.help-menu-2400256.d_0_2_0.1e55e2c9YO6Bt9&scm=20140722.H_2841718._.OR_help-T_cn~zh-V_1#13b6bfcdd0as5
