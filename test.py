@@ -1,164 +1,87 @@
+# 运行前的准备工作:
+# 运行下列命令安装第三方依赖
+# pip install numpy soundfile openai pyaudio
 
-import pyautogui
-import time
+import os
+import base64
+import soundfile as sf
+import numpy as np
+from openai import OpenAI
+import pyaudio
 
-def move_mouse(x, y, duration=0.5):
-    """
-    控制鼠标移动到指定坐标
+# 1. 初始化客户端
+client = OpenAI(
+    api_key=os.getenv("DASHSCOPE_API_KEY"),  # 确认已配置环境变量
+    base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
+)
+
+# 音频播放设置
+CHUNK_SIZE = 1024  # 每次播放的音频块大小
+SAMPLE_RATE = 24000  # 采样率
+FORMAT = pyaudio.paInt16  # 音频格式
+
+# 初始化PyAudio
+p = pyaudio.PyAudio()
+
+try:
+    # 打开音频流
+    stream = p.open(format=FORMAT,
+                    channels=1,  # 单声道
+                    rate=SAMPLE_RATE,
+                    output=True)
+
+    completion = client.chat.completions.create(
+        model="qwen2.5-omni-7b",
+        messages=[{"role": "user", "content": "你好，请给我讲个笑话"}],
+        modalities=["text", "audio"],  # 指定输出文本和音频
+        audio={"voice": "Ethan", "format": "wav"},
+        stream=True,  # 必须设置为 True
+        stream_options={"include_usage": True},
+    )
+
+    # 处理流式响应并实时播放音频
+    print("模型回复：")
+    audio_chunks = []
     
-    参数:
-    x: 目标位置的x坐标
-    y: 目标位置的y坐标
-    duration: 移动所需的时间（秒），默认为0.5秒
-    """
-    pyautogui.moveTo(x, y, duration=duration)
+    for chunk in completion:
+        # 处理文本部分
+        if chunk.choices and chunk.choices[0].delta.content:
+            print(chunk.choices[0].delta.content, end="", flush=True)
 
-def move_mouse_relative(dx, dy, duration=0.5):
-    """
-    相对当前位置移动鼠标
-    
-    参数:
-    dx: x轴方向的移动距离（像素）
-    dy: y轴方向的移动距离（像素）
-    duration: 移动所需的时间（秒），默认为0.5秒
-    """
-    pyautogui.moveRel(dx, dy, duration=duration)
-
-def get_mouse_position():
-    """
-    获取当前鼠标位置
-    
-    返回:
-    (x, y): 当前鼠标的坐标
-    """
-    return pyautogui.position()
-
-def click_at_position(x, y, click_type='left', clicks=1, interval=0.0, duration=0.5):
-    """
-    在指定位置点击鼠标
-    
-    参数:
-    x: 点击位置的x坐标
-    y: 点击位置的y坐标
-    click_type: 点击类型，'left'表示左键，'right'表示右键，默认为'left'
-    clicks: 点击次数，默认为1次
-    interval: 多次点击之间的间隔时间（秒），默认为0.0
-    duration: 移动到指定位置所需的时间
-    """
-    pyautogui.moveTo(x, y, duration=duration)
-    if click_type == 'left':
-        pyautogui.click(clicks=clicks, interval=interval)
-    elif click_type == 'right':
-        pyautogui.rightClick(clicks=clicks, interval=interval)
-
-def drag_mouse(x, y, duration=1):
-    """
-    拖拽鼠标到指定位置
-    
-    参数:
-    x: 拖拽终点的x坐标
-    y: 拖拽终点的y坐标
-    duration: 拖拽持续时间（秒）
-    """
-    pyautogui.dragTo(x, y, duration=duration)
-
-def scroll_mouse(x, y, clicks, duration=0.5):
-    """
-    在指定位置滚动鼠标
-    
-    参数:
-    x: 滚动位置的x坐标
-    y: 滚动位置的y坐标
-    clicks: 滚动量，正数向上滚动，负数向下滚动
-    duration: 移动到指定位置所需的时间
-    """
-    pyautogui.moveTo(x, y, duration=duration)
-    pyautogui.scroll(clicks)
-
-def main():
-    """
-    主函数，从终端输入坐标控制鼠标移动和点击
-    """
-    print("鼠标控制程序")
-    print("屏幕分辨率:", pyautogui.size())
-    print("当前鼠标位置:", get_mouse_position())
-    print("\n移动和点击命令格式:")
-    print("- 移动鼠标: 'x,y' (例如: 500,300)")
-    print("- 相对移动: 'rel,dx,dy' (例如: rel,100,50)")
-    print("- 左键单击: 'left,x,y' (例如: left,500,300)")
-    print("- 左键双击: 'double_left,x,y' (例如: double_left,500,300)")
-    print("- 右键单击: 'right,x,y' (例如: right,500,300)")
-    print("- 右键双击: 'double_right,x,y' (例如: double_right,500,300)")
-    print("- 滚动鼠标: 'scroll,x,y,amount' (例如: scroll,500,300,3)")
-    print("- 查看位置: 'current'")
-    print("- 退出程序: 'quit'")
-    
-    while True:
-        try:
-            user_input = input("\n请输入命令: ").strip()
-            
-            if user_input.lower() == 'quit':
-                print("程序退出")
-                break
-            elif user_input.lower() == 'current':
-                pos = get_mouse_position()
-                print(f"当前鼠标位置: ({pos.x}, {pos.y})")
-                continue
-            
-            parts = user_input.split(',')
-            
-            if len(parts) == 2:  # 标准坐标输入 x,y
-                x = int(parts[0])
-                y = int(parts[1])
-                print(f"移动鼠标到坐标: ({x}, {y})")
-                move_mouse(x, y)
-            elif len(parts) == 3 and parts[0].lower() == 'rel':  # 相对移动 rel,dx,dy
-                dx = int(parts[1])
-                dy = int(parts[2])
-                print(f"相对移动鼠标: ({dx}, {dy})")
-                move_mouse_relative(dx, dy)
-            elif len(parts) == 3 and parts[0].lower() == 'left':  # 左键单击
-                x = int(parts[1])
-                y = int(parts[2])
-                print(f"在坐标 ({x}, {y}) 处左键单击")
-                click_at_position(x, y, 'left', 1)
-            elif len(parts) == 3 and parts[0].lower() == 'double_left':  # 左键双击
-                x = int(parts[1])
-                y = int(parts[2])
-                print(f"在坐标 ({x}, {y}) 处左键双击")
-                click_at_position(x, y, 'left', 2, 0.2)
-            elif len(parts) == 3 and parts[0].lower() == 'right':  # 右键单击
-                x = int(parts[1])
-                y = int(parts[2])
-                print(f"在坐标 ({x}, {y}) 处右键单击")
-                click_at_position(x, y, 'right', 1)
-            elif len(parts) == 3 and parts[0].lower() == 'double_right':  # 右键双击
-                x = int(parts[1])
-                y = int(parts[2])
-                print(f"在坐标 ({x}, {y}) 处右键双击")
-                click_at_position(x, y, 'right', 2, 0.2)
-            elif len(parts) == 4 and parts[0].lower() == 'scroll':  # 滚动
-                x = int(parts[1])
-                y = int(parts[2])
-                amount = int(parts[3])
-                print(f"在坐标 ({x}, {y}) 处滚动 {amount}")
-                scroll_mouse(x, y, amount)
-            else:
-                print("输入格式错误，请参考以下格式:")
-                print("- 移动: 'x,y' (例如: 500,300)")
-                print("- 相对移动: 'rel,dx,dy' (例如: rel,100,50)")
-                print("- 左键单击: 'left,x,y' (例如: left,500,300)")
-                print("- 左键双击: 'double_left,x,y' (例如: double_left,500,300)")
-                print("- 右键单击: 'right,x,y' (例如: right,500,300)")
-                print("- 右键双击: 'double_right,x,y' (例如: double_right,500,300)")
-                print("- 滚动: 'scroll,x,y,amount' (例如: scroll,500,300,3)")
-                print("- 查看位置: 'current'")
-                print("- 退出: 'quit'")
+        # 实时处理音频部分
+        if chunk.choices and hasattr(chunk.choices[0].delta, "audio") and chunk.choices[0].delta.audio:
+            audio_data = chunk.choices[0].delta.audio.get("data", "")
+            if audio_data:
+                # 解码当前块的音频数据
+                wav_bytes = base64.b64decode(audio_data)
+                audio_np = np.frombuffer(wav_bytes, dtype=np.int16)
                 
-        except ValueError:
-            print("输入值错误，请确保输入的坐标和参数是数字")
-        except Exception as e:
-            print(f"发生错误: {e}")
+                # 将音频数据转换为bytes并播放
+                audio_bytes = audio_np.tobytes()
+                
+                # 写入音频流并播放
+                stream.write(audio_bytes)
+                
+                # 保存音频块用于后续保存完整文件
+                audio_chunks.append(audio_np)
 
-if __name__ == "__main__":
-    main()
+    # 停止并关闭音频流
+    stream.stop_stream()
+    stream.close()
+    p.terminate()
+
+    # 保存完整音频文件
+    if audio_chunks:
+        full_audio = np.concatenate(audio_chunks)
+        sf.write("audio_assistant.wav", full_audio, samplerate=SAMPLE_RATE)
+        print("\n音频文件已保存至：audio_assistant.wav")
+
+except Exception as e:
+    # 确保在异常情况下也关闭音频流
+    try:
+        stream.stop_stream()
+        stream.close()
+        p.terminate()
+    except:
+        pass
+    print(f"请求失败: {e}")

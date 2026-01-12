@@ -8,6 +8,8 @@ dependencies = [
     "dashscope>=1.25.5",
     "openai>=2.14.0",
     "pillow>=11.3.0",
+    "pyaudio>=0.2.14",
     "pyautogui>=0.9.54",
     "qwen-agent[gui,mcp]>=0.0.31",
+    "soundfile>=0.13.1",
 ]
